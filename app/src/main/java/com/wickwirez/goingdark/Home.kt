@@ -2,6 +2,7 @@ package com.wickwirez.goingdark
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -78,6 +79,7 @@ fun HomeScreen(
     val reportRows = brokers.filter { canReport(it, results, sent, now) }
         .sortedByDescending { overdueDays(it, sent, now) }
     var lastReport by remember { mutableStateOf<Broker?>(null) }
+    var showPick by remember { mutableStateOf(false) }
     // The search box looks through every row, even with SHOW TO-DO ONLY on.
     val words = searchWords(query)
     val searching = words.isNotEmpty()
@@ -243,6 +245,10 @@ fun HomeScreen(
                     ) {
                         Text("I SUBMITTED IT: " + lr.name.uppercase(), fontFamily = Mono, fontWeight = FontWeight.Bold)
                     }
+                    Text(
+                        "For the AG's form:\nBusiness: " + lr.name.substringBefore(" (") + "\n" + reportDetails(lr),
+                        color = Cyan, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp, start = 4.dp)
+                    )
                     Spacer(Modifier.height(8.dp))
                 }
                 if (reportRows.isNotEmpty()) {
@@ -257,7 +263,41 @@ fun HomeScreen(
                     ) {
                         Text("REPORT NEXT TO TEXAS AG (${reportRows.size} LEFT)", fontFamily = Mono, fontWeight = FontWeight.Bold)
                     }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = { showPick = true },
+                        enabled = profile.ready,
+                        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("CHOOSE WHICH COMPANY TO REPORT", fontFamily = Mono, fontWeight = FontWeight.Bold)
+                    }
                 }
+            }
+            if (showPick) {
+                AlertDialog(
+                    onDismissRequest = { showPick = false },
+                    confirmButton = { TextButton(onClick = { showPick = false }) { Text("CLOSE") } },
+                    title = { Text("Pick a company to report (${reportRows.size})", fontFamily = Mono, fontSize = 16.sp) },
+                    text = {
+                        LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                            items(reportRows, key = { it.id }) { b ->
+                                Column(
+                                    Modifier.fillMaxWidth()
+                                        .clickable {
+                                            showPick = false
+                                            report(b, clipLink(ctx, b))
+                                            lastReport = b
+                                        }
+                                        .padding(vertical = 10.dp)
+                                ) {
+                                    Text(b.name, fontWeight = FontWeight.Bold)
+                                    Text(reportDetails(b), color = Dim, fontSize = 12.sp)
+                                }
+                                HorizontalDivider()
+                            }
+                        }
+                    }
+                )
             }
             Spacer(Modifier.height(8.dp))
             OutlinedButton(
@@ -474,6 +514,14 @@ fun canFinalByEmail(b: Broker, results: Map<String, BrokerResult>, sent: Map<Str
 fun canReport(b: Broker, results: Map<String, BrokerResult>, sent: Map<String, Long>, now: Long): Boolean =
     isOverdue(b, results, sent, now) &&
         (b.email.isEmpty() || sent[appealKey(b.id)] != null || followUp(b, sent) != null)
+
+// Website and email lines for the Texas AG's form, taken from the row.
+fun reportDetails(b: Broker): String {
+    val host = try { android.net.Uri.parse(b.optOut).host.orEmpty().removePrefix("www.") } catch (e: Exception) { "" }
+    val site = if (host.isNotEmpty()) "Website: $host" else "Website: (none on file)"
+    val mail = if (b.email.isNotEmpty()) "Email: " + b.email else "Email: (none on file)"
+    return site + "\n" + mail
+}
 
 // One plain line above an overdue row: what to tap, depending on whether the company has an email address.
 @Composable
