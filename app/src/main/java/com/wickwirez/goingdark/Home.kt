@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -76,10 +77,16 @@ fun HomeScreen(
     // Overdue rows that have an email address and no final notice yet: START NEXT OVERDUE sends these one by one.
     val overdueMailCount = brokers.count { canFinalByEmail(it, results, sent, now) }
     // Overdue rows ready for the Texas AG, longest overdue first. REPORT NEXT walks through these one by one.
-    val reportRows = brokers.filter { canReport(it, results, sent, now) }
+    val reportAll = brokers.filter { canReport(it, results, sent, now) }
         .sortedByDescending { overdueDays(it, sent, now) }
+    // Verified rows (every step done) come first; REPORT NEXT only walks through those.
+    val reportRows = reportAll.sortedByDescending { reportChecks(it, results, sent, now).all { c -> c.second } }
+    val reportReady = reportRows.filter { reportChecks(it, results, sent, now).all { c -> c.second } }
     var lastReport by remember { mutableStateOf<Broker?>(null) }
     var showPick by remember { mutableStateOf(false) }
+    var showDone by remember { mutableStateOf(false) }
+    val reportedRows = brokers.filter { sent[reportedKey(it.id)] != null }
+        .sortedByDescending { sent[reportedKey(it.id)] ?: 0L }
     // The search box looks through every row, even with SHOW TO-DO ONLY on.
     val words = searchWords(query)
     val searching = words.isNotEmpty()
@@ -254,14 +261,14 @@ fun HomeScreen(
                 if (reportRows.isNotEmpty()) {
                     Button(
                         onClick = {
-                            val nb = reportRows.first()
+                            val nb = reportReady.first()
                             report(nb, clipLink(ctx, nb))
                             lastReport = nb
                         },
-                        enabled = profile.ready,
+                        enabled = profile.ready && reportReady.isNotEmpty(),
                         modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text("REPORT NEXT TO TEXAS AG (${reportRows.size} LEFT)", fontFamily = Mono, fontWeight = FontWeight.Bold)
+                        Text("REPORT NEXT TO TEXAS AG (${reportReady.size} VERIFIED, ${reportRows.size} LISTED)", fontFamily = Mono, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.height(8.dp))
                     OutlinedButton(
@@ -273,6 +280,36 @@ fun HomeScreen(
                     }
                 }
             }
+            if (reportedRows.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { showDone = true },
+                    modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text("REPORTED TO TEXAS AG (" + reportedRows.size + ")", fontFamily = Mono, fontWeight = FontWeight.Bold, color = Cyan)
+                }
+            }
+            if (showDone) {
+                AlertDialog(
+                    onDismissRequest = { showDone = false },
+                    confirmButton = { TextButton(onClick = { showDone = false }) { Text("CLOSE") } },
+                    title = { Text("Reported to the AG (" + reportedRows.size + ")", fontFamily = Mono, fontSize = 16.sp) },
+                    text = {
+                        LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                            items(reportedRows, key = { it.id }) { b ->
+                                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(b.name, fontWeight = FontWeight.Bold)
+                                        Text("Reported " + dateText(sent[reportedKey(b.id)] ?: 0L), color = Cyan, fontSize = 12.sp)
+                                    }
+                                    TextButton(onClick = { onSetReported(b, false) }) { Text("UNDO", color = Dim) }
+                                }
+                                HorizontalDivider()
+                            }
+                        }
+                    }
+                )
+            }
             if (showPick) {
                 AlertDialog(
                     onDismissRequest = { showPick = false },
@@ -281,17 +318,30 @@ fun HomeScreen(
                     text = {
                         LazyColumn(Modifier.heightIn(max = 420.dp)) {
                             items(reportRows, key = { it.id }) { b ->
+                                val checks = reportChecks(b, results, sent, now)
+                                val ok = checks.all { it.second }
                                 Column(
                                     Modifier.fillMaxWidth()
                                         .clickable {
-                                            showPick = false
-                                            report(b, clipLink(ctx, b))
-                                            lastReport = b
+                                            if (ok) {
+                                                showPick = false
+                                                report(b, clipLink(ctx, b))
+                                                lastReport = b
+                                            } else {
+                                                Toast.makeText(ctx, "A step is missing for " + b.name + ". See the red line.", Toast.LENGTH_LONG).show()
+                                            }
                                         }
                                         .padding(vertical = 10.dp)
                                 ) {
                                     Text(b.name, fontWeight = FontWeight.Bold)
                                     Text(reportDetails(b), color = Dim, fontSize = 12.sp)
+                                    Text(
+                                        if (ok) "VERIFIED: READY TO REPORT" else "NOT READY: STEP MISSING",
+                                        color = if (ok) Green else Pink, fontSize = 12.sp, fontWeight = FontWeight.Bold
+                                    )
+                                    checks.forEach { c ->
+                                        Text((if (c.second) "\u2713 " else "\u2717 ") + c.first, color = if (c.second) Green else Pink, fontSize = 11.sp)
+                                    }
                                 }
                                 HorizontalDivider()
                             }
@@ -514,6 +564,37 @@ fun canFinalByEmail(b: Broker, results: Map<String, BrokerResult>, sent: Map<Str
 fun canReport(b: Broker, results: Map<String, BrokerResult>, sent: Map<String, Long>, now: Long): Boolean =
     isOverdue(b, results, sent, now) &&
         (b.email.isEmpty() || sent[appealKey(b.id)] != null || followUp(b, sent) != null)
+
+// Every step a row must have passed before it goes to the Texas AG. Each pair is the line to show and whether it is done.
+fun reportChecks(b: Broker, results: Map<String, BrokerResult>, sent: Map<String, Long>, now: Long): List<Pair<String, Boolean>> {
+    val out = ArrayList<Pair<String, Boolean>>()
+    val first = firstSent(sent, b.id)
+    out.add(Pair(if (first != null) "Request sent " + dateText(first) else "Request never sent", first != null))
+    val due = first != null && daysLeft(first, now) < 0
+    out.add(Pair(if (first != null && due) "45 days ended " + dateText(dueAt(first)) else "45 days not over yet", due))
+    val appealAt = sent[appealKey(b.id)]
+    val f = followUp(b, sent)
+    if (appealAt != null) {
+        out.add(Pair("Appeal sent " + dateText(appealAt), true))
+        val over = appealDaysLeft(appealAt, now) < 0
+        out.add(Pair(if (over) "60-day appeal wait ended " + dateText(addDays(appealAt, APPEAL_DAYS)) else "60-day appeal wait not over", over))
+    } else if (f != null) {
+        val what = if (f.second == FINAL_WAIT_DAYS) "Final notice sent " else "Request sent again "
+        out.add(Pair(what + dateText(f.first), true))
+        val end = addDays(f.first, f.second)
+        val over = now >= end
+        out.add(Pair(if (over) f.second.toString() + "-day wait ended " + dateText(end) else f.second.toString() + "-day wait ends " + dateText(end), over))
+    } else if (b.email.isEmpty()) {
+        out.add(Pair("No email on file, so no final notice possible", true))
+    } else {
+        out.add(Pair("Final notice not sent yet", false))
+    }
+    val blocked = sent[removedKey(b.id)] != null || sent[pendingKey(b.id)] != null || sent[noneKey(b.id)] != null
+    out.add(Pair(if (blocked) "Marked removed, pending or not listed. Not a silent company" else "No reply or removal logged", !blocked))
+    val done = sent[reportedKey(b.id)] != null
+    out.add(Pair(if (done) "Already reported" else "Not reported before", !done))
+    return out
+}
 
 // Website and email lines for the Texas AG's form, taken from the row.
 fun reportDetails(b: Broker): String {

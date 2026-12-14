@@ -1,6 +1,7 @@
 package com.wickwirez.goingdark
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -193,7 +194,9 @@ fun BrokerRow(
     }
     Column(
         Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(10.dp))
-            .background(Panel).padding(12.dp)
+            .background(if (reportedAt != null) Color(0xFF0A2630) else Panel)
+            .then(if (reportedAt != null) Modifier.border(2.dp, Cyan, RoundedCornerShape(10.dp)) else Modifier)
+            .padding(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(b.name, color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -356,7 +359,9 @@ fun FormRow(
     val markText = if (b.tool) "MARK AS DONE" else "MARK AS SENT"
     Column(
         Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(10.dp))
-            .background(Panel).padding(12.dp)
+            .background(if (reportedAt != null) Color(0xFF0A2630) else Panel)
+            .then(if (reportedAt != null) Modifier.border(2.dp, Cyan, RoundedCornerShape(10.dp)) else Modifier)
+            .padding(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(b.name, color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
