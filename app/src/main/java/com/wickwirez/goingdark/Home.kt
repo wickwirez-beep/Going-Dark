@@ -74,6 +74,10 @@ fun HomeScreen(
     val overdueCount = brokers.count { isOverdue(it, results, sent, now) }
     // Overdue rows that have an email address and no final notice yet: START NEXT OVERDUE sends these one by one.
     val overdueMailCount = brokers.count { canFinalByEmail(it, results, sent, now) }
+    // Overdue rows ready for the Texas AG, longest overdue first. REPORT NEXT walks through these one by one.
+    val reportRows = brokers.filter { canReport(it, results, sent, now) }
+        .sortedByDescending { overdueDays(it, sent, now) }
+    var lastReport by remember { mutableStateOf<Broker?>(null) }
     // The search box looks through every row, even with SHOW TO-DO ONLY on.
     val words = searchWords(query)
     val searching = words.isNotEmpty()
@@ -227,6 +231,32 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(10.dp)
                 ) {
                     Text("START NEXT OVERDUE ($overdueMailCount LEFT)", fontFamily = Mono, fontWeight = FontWeight.Bold)
+                }
+            }
+            val lr = lastReport
+            if (lr != null || reportRows.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                if (lr != null) {
+                    Button(
+                        onClick = { onSetReported(lr, true); lastReport = null },
+                        modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("I SUBMITTED IT: " + lr.name.uppercase(), fontFamily = Mono, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+                if (reportRows.isNotEmpty()) {
+                    Button(
+                        onClick = {
+                            val nb = reportRows.first()
+                            report(nb, clipLink(ctx, nb))
+                            lastReport = nb
+                        },
+                        enabled = profile.ready,
+                        modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("REPORT NEXT TO TEXAS AG (${reportRows.size} LEFT)", fontFamily = Mono, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -438,6 +468,12 @@ fun isOverdue(b: Broker, results: Map<String, BrokerResult>, sent: Map<String, L
 // Overdue, has an email address, and no final notice or resend yet (those rows are waiting, so needsAction is false).
 fun canFinalByEmail(b: Broker, results: Map<String, BrokerResult>, sent: Map<String, Long>, now: Long): Boolean =
     b.email.isNotEmpty() && !b.tool && sent[appealKey(b.id)] == null && isOverdue(b, results, sent, now)
+
+// Overdue and ready for the Texas AG: the final notice or resend wait is over, there is no email for a final notice,
+// or their time to answer your appeal ran out.
+fun canReport(b: Broker, results: Map<String, BrokerResult>, sent: Map<String, Long>, now: Long): Boolean =
+    isOverdue(b, results, sent, now) &&
+        (b.email.isEmpty() || sent[appealKey(b.id)] != null || followUp(b, sent) != null)
 
 // One plain line above an overdue row: what to tap, depending on whether the company has an email address.
 @Composable
