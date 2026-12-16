@@ -123,7 +123,8 @@ data class Broker(
     // Not a company that owes you an answer (Do Not Call, Google tools), so no 45-day countdown.
     val tool: Boolean = false,
     // Mailing-list companies find you by street address, so their emails include it.
-    val sendAddress: Boolean = false
+    val sendAddress: Boolean = false,
+    val needsId: Boolean = false
 ) {
     fun buildUrl(p: Profile): String = fill(search, p)
 
@@ -577,7 +578,7 @@ fun loadBrokers(ctx: Context): List<Broker> {
                         o.optString("optOut"), o.optString("ua"), o.optString("tip"),
                         o.optString("email"), o.optBoolean("hand"), o.optBoolean("browser"),
                         o.optString("find"), o.optBoolean("sendPhone"), o.optBoolean("tool"),
-                        o.optBoolean("sendAddress")
+                        o.optBoolean("sendAddress"), o.optBoolean("needsId")
                     )
                 )
             }

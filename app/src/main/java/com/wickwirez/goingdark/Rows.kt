@@ -213,7 +213,7 @@ fun BrokerRow(
             RowButton("UNDO REMOVED") { onSetRemoved(false) }
         } else if (b.hand) {
             Text(
-                "This site blocks the app's browser, so scans skip it. Check it in your own browser.",
+                if (b.needsId) "This company finds you only by your phone advertising ID, not your name. Copy the ID from Ads settings and send it with your request. Do not delete or reset the ID until they answer, or they cannot match you." else "This site blocks the app's browser, so scans skip it. Check it in your own browser.",
                 color = Dim, fontSize = 12.sp
             )
             if (noneAt != null) {
@@ -226,7 +226,7 @@ fun BrokerRow(
                     ReportBlock(reportedAt, b.email.isNotEmpty(), { onReport("") }, { onFinal("") }, onSetReported)
                 }
             }
-            RowButton("CHECK IN BROWSER") { onSearchInBrowser() }
+            if (b.needsId) AdsSettingsButton() else RowButton("CHECK IN BROWSER") { onSearchInBrowser() }
             if (noneAt != null) {
                 RowButton("UNDO NOT LISTED") { onSetNone(false) }
             } else {
@@ -315,7 +315,7 @@ fun BrokerRow(
                 RowButton("I'M LISTED HERE") { onSetManual(true) }
             }
             if (!manual && r != null && (r.status == Status.BLOCKED || r.status == Status.UNKNOWN)) {
-                RowButton("CHECK IN BROWSER") { onSearchInBrowser() }
+                if (b.needsId) AdsSettingsButton() else RowButton("CHECK IN BROWSER") { onSearchInBrowser() }
                 if (b.optOut.isNotEmpty()) RowButton("OPT OUT IN BROWSER") { onOptOutInBrowser() }
                 RowButton("I'M LISTED HERE") { onSetManual(true) }
             }
@@ -436,6 +436,28 @@ fun FormRow(
             }
             RowButtonPair(markText, onMarkSent, "NOT LISTED", { onSetNone(true) })
             if (!b.tool) RowButton("REMOVED: THEY CONFIRMED") { onSetRemoved(true) }
+        }
+    }
+}
+
+// Opens the phone's own Ads settings, where the advertising ID is shown and can be copied.
+@Composable
+fun AdsSettingsButton() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    RowButton("OPEN ADS SETTINGS") {
+        try {
+            ctx.startActivity(
+                android.content.Intent("com.google.android.gms.settings.ADS_PRIVACY")
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        } catch (e: Exception) {
+            try {
+                ctx.startActivity(
+                    android.content.Intent(android.provider.Settings.ACTION_PRIVACY_SETTINGS)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            } catch (e2: Exception) {
+            }
         }
     }
 }
