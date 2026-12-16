@@ -243,6 +243,7 @@ fun BrokerRow(
                 }
             }
         } else {
+            if (b.needsId) NeedsIdNote()
             if (manual) {
                 Text(
                     "Marked as listed by you. The scan cannot see this record, so check the site by hand.",
@@ -460,4 +461,16 @@ fun AdsSettingsButton() {
             }
         }
     }
+}
+
+// Shown on companies that match requests only by advertising ID.
+@Composable
+fun NeedsIdNote() {
+    Text(
+        "This company finds you only by your phone advertising ID, not your name. " +
+            "Copy the ID from Ads settings and send it with your request. " +
+            "Do not delete or reset the ID until they answer, or they cannot match you.",
+        color = Amber, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)
+    )
+    AdsSettingsButton()
 }
