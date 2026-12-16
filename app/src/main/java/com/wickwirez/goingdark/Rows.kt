@@ -384,6 +384,7 @@ fun FormRow(
         if (detail.isNotEmpty()) {
             Text(detail, color = Dim, fontSize = 11.sp, fontFamily = Mono, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        if (b.needsId) NeedsIdNote()
         if (b.tip.isNotEmpty()) Text(b.tip, color = Dim, fontSize = 12.sp)
         if (removedAt != null) {
             Text(
