@@ -208,6 +208,8 @@ fun HomeScreen(
                 Text(nextDeadlineText(next), color = Ink, fontSize = 13.sp)
             }
             Spacer(Modifier.height(10.dp))
+            PrivacyPanel(brokers, results, sent, now)
+            Spacer(Modifier.height(10.dp))
             TimerPanel(sent, onTimerToggle, onTimerAdjust, onTimerExpire)
             Spacer(Modifier.height(10.dp))
             Button(
