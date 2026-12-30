@@ -106,6 +106,22 @@ fun GoingDarkApp() {
                         profile = p
                         Store.saveProfile(ctx, p)
                         screen = Screen.HOME
+                    },
+                    backup = {
+                        BackupPanel(
+                            profile, results.toMap(), sent.toMap(),
+                            onRestore = { r ->
+                                profile = r.profile
+                                Store.saveProfile(ctx, r.profile)
+                                results.clear()
+                                results.putAll(r.results)
+                                Store.saveResults(ctx, results.values.toList())
+                                sent.clear()
+                                sent.putAll(r.sent)
+                                Store.saveSent(ctx, sent.toMap())
+                                screen = if (r.profile.ready) Screen.HOME else Screen.PROFILE
+                            }
+                        )
                     }
                 )
                 screen == Screen.SCAN -> ScanScreen(

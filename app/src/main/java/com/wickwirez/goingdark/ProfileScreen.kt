@@ -15,7 +15,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun ProfileScreen(initial: Profile, canGoBack: Boolean, onBack: () -> Unit, onSave: (Profile) -> Unit) {
+fun ProfileScreen(
+    initial: Profile,
+    canGoBack: Boolean,
+    onBack: () -> Unit,
+    onSave: (Profile) -> Unit,
+    backup: @Composable () -> Unit = {}
+) {
     var first by remember { mutableStateOf(initial.first) }
     var middle by remember { mutableStateOf(initial.middle) }
     var last by remember { mutableStateOf(initial.last) }
@@ -91,6 +97,7 @@ fun ProfileScreen(initial: Profile, canGoBack: Boolean, onBack: () -> Unit, onSa
         ) {
             Text("SAVE", fontFamily = Mono, fontWeight = FontWeight.Bold)
         }
+        backup()
     }
 }
 

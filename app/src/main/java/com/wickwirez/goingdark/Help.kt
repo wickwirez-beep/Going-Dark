@@ -150,7 +150,7 @@ Uninstalling the app deletes everything. Android backup is turned off on purpose
     HelpTopic(
         "New phone or reinstalling?",
         """
-Your progress is not backed up, on purpose, because it holds personal details. Before you uninstall or switch phones, tap COPY REPORT and email it to yourself. On the new phone, enter your details again, run a scan, and mark each row from your report.
+Android's own backup is off, on purpose, because your progress holds personal details. Going Dark has its own: tap EDIT MY DETAILS and scroll to BACKUP AND RESTORE. Choose a password, tap SAVE BACKUP FILE and pick where to keep it. The file holds your details, scan results and every mark and date, locked with that password. On the new phone, open Going Dark, scroll to BACKUP AND RESTORE on the first screen, enter the same password and tap RESTORE FROM BACKUP FILE. The password is not stored anywhere, so write it down. COPY REPORT still gives you a readable summary to keep.
 """
     ),
     HelpTopic(
