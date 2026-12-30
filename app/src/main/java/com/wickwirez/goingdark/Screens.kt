@@ -163,6 +163,12 @@ fun OptOutScreen(
             "State" to profile.state.trim().uppercase(),
             "ZIP" to profile.zip.trim(),
             "Phone" to profile.phone.trim(),
+            "Email 2" to profile.email2.trim(),
+            "Phone 2" to profile.phone2.trim(),
+            "Street 2" to profile.street2.trim(),
+            "City 2" to profile.city2.trim(),
+            "State 2" to profile.state2.trim().uppercase(),
+            "ZIP 2" to profile.zip2.trim(),
             "Listing link" to listingUrl
         ).filter { it.second.isNotBlank() }
     }

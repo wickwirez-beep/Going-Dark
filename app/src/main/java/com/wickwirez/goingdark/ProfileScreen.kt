@@ -28,9 +28,16 @@ fun ProfileScreen(initial: Profile, canGoBack: Boolean, onBack: () -> Unit, onSa
     var phone by remember { mutableStateOf(initial.phone) }
     var others by remember { mutableStateOf(initial.otherNames) }
     var past by remember { mutableStateOf(initial.pastPlaces) }
+    var email2 by remember { mutableStateOf(initial.email2) }
+    var phone2 by remember { mutableStateOf(initial.phone2) }
+    var street2 by remember { mutableStateOf(initial.street2) }
+    var city2 by remember { mutableStateOf(initial.city2) }
+    var st2 by remember { mutableStateOf(initial.state2) }
+    var zip2 by remember { mutableStateOf(initial.zip2) }
     val draft = Profile(
         first.trim(), last.trim(), others.trim(), year.trim(), city.trim(), st.trim(), past.trim(),
-        email.trim(), middle.trim(), street.trim(), zip.trim(), phone.trim()
+        email.trim(), middle.trim(), street.trim(), zip.trim(), phone.trim(),
+        email2.trim(), phone2.trim(), street2.trim(), city2.trim(), st2.trim(), zip2.trim()
     )
     BackHandler(enabled = canGoBack) { onBack() }
     Column(
@@ -65,6 +72,19 @@ fun ProfileScreen(initial: Profile, canGoBack: Boolean, onBack: () -> Unit, onSa
         Field(phone, { phone = it }, "Phone (optional, for forms)", KeyboardType.Phone)
         Field(others, { others = it }, "Other names, comma separated (optional)")
         Field(past, { past = it }, "Past places: City, ST; City, ST (optional)")
+        Text(
+            "EXTRAS (optional). Scans also search the second address. On an opt-out page you can tap a chip to type any of these.",
+            color = Dim, fontSize = 13.sp
+        )
+        Field(email2, { email2 = it }, "Second email", KeyboardType.Email)
+        Field(phone2, { phone2 = it }, "Second phone", KeyboardType.Phone)
+        Field(street2, { street2 = it }, "Second address: street")
+        Field(city2, { city2 = it }, "Second address: city")
+        Field(st2, { st2 = it.uppercase().take(2) }, "Second address: state, 2 letters")
+        Field(
+            zip2, { v -> zip2 = v.filter { c -> c.isDigit() || c == '-' }.take(10) },
+            "Second address: ZIP code", KeyboardType.Number
+        )
         Button(
             onClick = { onSave(draft) }, enabled = draft.ready,
             modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(10.dp)

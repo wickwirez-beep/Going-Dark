@@ -33,7 +33,13 @@ data class Profile(
     val middle: String = "",
     val street: String = "",
     val zip: String = "",
-    val phone: String = ""
+    val phone: String = "",
+    val email2: String = "",
+    val phone2: String = "",
+    val street2: String = "",
+    val city2: String = "",
+    val state2: String = "",
+    val zip2: String = ""
 ) {
     val ready: Boolean
         get() = first.isNotBlank() && last.isNotBlank() && city.isNotBlank() &&
@@ -44,6 +50,8 @@ data class Profile(
         .put("birthYear", birthYear).put("city", city).put("state", state)
         .put("pastPlaces", pastPlaces).put("email", email)
         .put("middle", middle).put("street", street).put("zip", zip).put("phone", phone)
+        .put("email2", email2).put("phone2", phone2).put("street2", street2)
+        .put("city2", city2).put("state2", state2).put("zip2", zip2)
         .toString()
 
     fun toProbeJson(): String {
@@ -56,6 +64,7 @@ data class Profile(
             }
         }
         add(city, state)
+        add(city2, state2)
         pastPlaces.split(";").forEach { part ->
             val bits = part.split(",")
             if (bits.size == 2) add(bits[0], bits[1])
@@ -89,7 +98,9 @@ data class Profile(
                 o.optString("first"), o.optString("last"), o.optString("otherNames"),
                 o.optString("birthYear"), o.optString("city"), o.optString("state"),
                 o.optString("pastPlaces"), o.optString("email"),
-                o.optString("middle"), o.optString("street"), o.optString("zip"), o.optString("phone")
+                o.optString("middle"), o.optString("street"), o.optString("zip"), o.optString("phone"),
+                o.optString("email2"), o.optString("phone2"), o.optString("street2"),
+                o.optString("city2"), o.optString("state2"), o.optString("zip2")
             )
         }
     }
